@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#4F46E5">
+  <meta name="description" content="Alarm and schedule app for students attending online classes on Google Meet.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Class Alarm">
+  <title>Class Alarm</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- ===== Header ===== -->
+  <header class="app-header">
+    <div class="brand">
+      <img src="./icons/icon.svg" alt="" class="brand-icon" width="36" height="36">
+      <div>
+        <h1 class="brand-title" data-i18n="appName">Class Alarm</h1>
+        <p class="brand-clock" id="liveClock">--:--:--</p>
+      </div>
+    </div>
+
+    <nav class="desktop-nav" aria-label="Primary">
+      <button type="button" class="nav-link active" data-view="home" data-i18n="navHome">Home</button>
+      <button type="button" class="nav-link" data-view="schedule" data-i18n="navSchedule">Schedule</button>
+      <button type="button" class="nav-link" data-view="settings" data-i18n="navSettings">Settings</button>
+    </nav>
+
+    <div class="header-actions">
+      <span id="syncPill" class="sync-pill" aria-live="polite"><i></i><span id="syncText">Local only</span></span>
+      <button type="button" class="icon-btn" id="quickLangBtn" aria-label="Toggle language">EN</button>
+      <button type="button" class="icon-btn" id="quickThemeBtn" aria-label="Toggle dark or light theme">
+        <svg id="themeIcon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="keep-open-bar" role="status">
+    <span class="pulse-dot" id="armedDot" aria-hidden="true"></span>
+    <span data-i18n="keepOpenBanner">Keep this app or tab open for alarms to ring.</span>
+  </div>
+
+  <div id="importNotice" class="import-notice hidden" role="status">
+    <span data-i18n="impNotice">Schedule imported from your file. Please double-check that every subject, day and time is correct.</span>
+    <button type="button" class="btn btn-sm" id="importNoticeBtn" data-i18n="gotIt">Got it</button>
+  </div>
+
+  <main class="app-main">
+
+    <!-- ===== HOME ===== -->
+    <section id="view-home" class="view active" aria-labelledby="homeHeading">
+      <div id="uploadBanner" class="notice hidden">
+        <strong data-i18n="uploadTitle">You have a schedule saved on this device.</strong>
+        <span data-i18n="uploadBody">Upload it to your account so it syncs to your other devices.</span>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-sm" id="uploadBtn" data-i18n="uploadBtn">Upload to my account</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="uploadSkip" data-i18n="notNow">Not now</button>
+        </div>
+      </div>
+
+      <div class="hero-card">
+        <div class="hero-top">
+          <div>
+            <p class="eyebrow" data-i18n="todayIs">Today</p>
+            <h2 id="homeHeading" class="today-title">Monday</h2>
+            <p class="today-date" id="todayDateText"></p>
+          </div>
+          <span class="tz-pill" id="tzPill">Asia/Manila</span>
+        </div>
+        <button type="button" id="startAlarmsBtn" class="btn-start-alarms">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
+          <span id="startAlarmsLabel" data-i18n="startAlarmsBtn">Start Today's Alarms</span>
+        </button>
+        <p class="start-hint" id="startAlarmsHint" data-i18n="tapToUnlockHint">Tap above once to unlock alarm sound, notifications, and screen wake lock.</p>
+      </div>
+
+      <div id="inProgressBanner" class="in-progress-banner hidden" role="alert">
+        <div class="in-progress-info">
+          <p class="in-progress-label" data-i18n="inProgressTitle">Class in progress – Join now</p>
+          <h3 id="inProgressSubject" class="in-progress-subject"></h3>
+          <p id="inProgressTime" class="in-progress-time"></p>
+        </div>
+        <a id="inProgressJoinBtn" class="btn btn-success btn-lg" href="#" target="_blank" rel="noopener noreferrer" data-i18n="joinNowBtn">Join now</a>
+      </div>
+
+      <div class="card" id="nextClassCard">
+        <div class="card-header-row">
+          <span class="card-eyebrow" data-i18n="nextClassTitle">Next class</span>
+          <span class="status-badge" id="nextClassStatus"></span>
+        </div>
+        <div id="nextClassBody"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-heading">
+          <h3 data-i18n="dayTogglesTitle">Day toggles</h3>
+          <span class="section-sub" data-i18n="dayTogglesHint">Switch a day on to arm all its classes. Tap a day name to view it.</span>
+        </div>
+        <div class="day-toggles-grid" id="dayTogglesGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-heading row-between">
+          <h3><span data-i18n="classesForDay">Classes for</span> <span id="selectedDayLabel">Monday</span></h3>
+          <button type="button" class="btn btn-sm btn-primary" id="homeAddClassBtn" data-i18n="addClassBtn">Add class</button>
+        </div>
+        <div id="todayClassList" class="class-list"></div>
+      </div>
+    </section>
+
+    <!-- ===== SCHEDULE ===== -->
+    <section id="view-schedule" class="view" aria-labelledby="scheduleHeading">
+      <div class="view-header">
+        <h2 id="scheduleHeading" data-i18n="scheduleTitle">Schedule</h2>
+        <button type="button" class="btn btn-primary" id="scheduleAddBtn" data-i18n="addClassBtn">Add class</button>
+      </div>
+      <div id="scheduleGroupedList" class="schedule-grouped"></div>
+    </section>
+
+    <!-- ===== SETTINGS ===== -->
+    <section id="view-settings" class="view" aria-labelledby="settingsHeading">
+      <div class="view-header"><h2 id="settingsHeading" data-i18n="settingsTitle">Settings</h2></div>
+
+      <div class="card stack">
+        <h3 data-i18n="secAlarm">Alarm</h3>
+        <div class="grid2">
+          <div class="field"><label for="setLead" data-i18n="setRingBefore">Ring before class</label>
+            <select id="setLead"><option value="0" id="optRing0"></option><option value="1" id="optRing1"></option><option value="5" id="optRing5"></option><option value="10" id="optRing10"></option><option value="15" id="optRing15"></option></select></div>
+          <div class="field"><label for="setSnooze" data-i18n="setSnooze">Snooze length</label>
+            <select id="setSnooze"><option value="1" id="optSnooze1"></option><option value="3" id="optSnooze3"></option><option value="5" id="optSnooze5"></option><option value="10" id="optSnooze10"></option><option value="15" id="optSnooze15"></option></select></div>
+        </div>
+        <div class="field"><label for="setSound" data-i18n="setSound">Alarm sound</label>
+          <select id="setSound">
+            <option value="chime" data-i18n="soundChime">Classic Chime</option>
+            <option value="bell" data-i18n="soundBell">Bright Bell</option>
+            <option value="digital" data-i18n="soundDigital">Digital Beep</option>
+            <option value="sunrise" data-i18n="soundSunrise">Gentle Sunrise</option>
+            <option value="custom" id="optCustom" data-i18n="soundCustom">My own sound</option>
+          </select>
+          <div class="custom-sound">
+            <div class="row">
+              <label class="btn btn-sm" for="soundFile"><span data-i18n="chooseFileBtn">Choose file</span><input type="file" id="soundFile" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac" hidden></label>
+              <button type="button" class="btn btn-sm btn-danger hidden" id="removeSoundBtn" data-i18n="removeFileBtn">Remove</button>
+              <span class="muted" id="customName"></span>
+            </div>
+            <p class="muted" style="font-size:.82rem" data-i18n="customSoundNote">Saved on this device only. MP3, WAV, OGG or M4A, up to 10 MB.</p>
+          </div></div>
+        <div class="field">
+          <div class="row spread"><label for="setVol" data-i18n="setVolume">Volume</label><span class="value-pill num" id="volValue">80%</span></div>
+          <input type="range" id="setVol" min="10" max="100" step="5" value="80"></div>
+        <div class="row">
+          <button type="button" class="btn" id="testSoundBtn" data-i18n="testSoundBtn">Test sound</button>
+          <button type="button" class="btn" id="previewAlarmBtn" data-i18n="previewFullAlarmBtn">Preview full alarm</button>
+        </div>
+      </div>
+
+      <div class="card stack">
+        <h3 data-i18n="secPermissions">Permissions</h3>
+        <div class="perm-list">
+          <div class="perm-item"><span data-i18n="permAudio">Alarm sound</span><span class="status-badge" id="permAudioBadge">—</span></div>
+          <div class="perm-item"><span data-i18n="permNotif">Notifications</span><span class="status-badge" id="permNotifBadge">—</span></div>
+          <div class="perm-item"><span data-i18n="permWake">Screen wake lock</span><span class="status-badge" id="permWakeBadge">—</span></div>
+        </div>
+        <div class="row"><button type="button" class="btn" id="notifBtn" data-i18n="requestNotifBtn">Allow notifications</button></div>
+      </div>
+
+      <div class="card stack">
+        <h3 data-i18n="secAppearance">Display</h3>
+        <div class="grid2">
+          <div class="field"><label for="setLang" data-i18n="setLanguage">Language</label>
+            <select id="setLang"><option value="en">English</option><option value="fil">Filipino</option></select></div>
+          <div class="field"><label for="setTheme" data-i18n="setTheme">Theme</label>
+            <select id="setTheme"><option value="auto" data-i18n="themeAuto">Auto</option><option value="light" data-i18n="themeLight">Light</option><option value="dark" data-i18n="themeDark">Dark</option></select></div>
+          <div class="field"><label for="setHour" data-i18n="setTimeFormat">Time format</label>
+            <select id="setHour"><option value="12" data-i18n="format12h">12-hour</option><option value="24" data-i18n="format24h">24-hour</option></select></div>
+          <div class="field"><label for="setTz" data-i18n="setTimezone">Timezone</label>
+            <select id="setTz">
+              <option value="Asia/Manila">Asia/Manila (GMT+8)</option>
+              <option value="Asia/Singapore">Asia/Singapore (GMT+8)</option>
+              <option value="Asia/Tokyo">Asia/Tokyo (GMT+9)</option>
+              <option value="Asia/Jakarta">Asia/Jakarta (GMT+7)</option>
+              <option value="Asia/Dubai">Asia/Dubai (GMT+4)</option>
+              <option value="Asia/Kolkata">Asia/Kolkata (GMT+5:30)</option>
+              <option value="Europe/London">Europe/London</option>
+              <option value="America/New_York">America/New_York</option>
+              <option value="America/Los_Angeles">America/Los_Angeles</option>
+              <option value="Australia/Sydney">Australia/Sydney</option>
+              <option value="UTC">UTC</option>
+            </select></div>
+        </div>
+      </div>
+
+      <div class="card stack">
+        <h3 data-i18n="secBackup">Backup</h3>
+        <div class="row">
+          <button type="button" class="btn" id="exportBtn" data-i18n="exportBtn">Download backup</button>
+          <button type="button" class="btn" id="copyJson" data-i18n="copyJsonBtn">Copy as JSON</button>
+          <label class="btn" for="importFile"><span data-i18n="importFileBtn">Import file</span><input type="file" id="importFile" accept="application/json,.json" hidden></label>
+        </div>
+        <div class="field"><label for="importText" data-i18n="importPasteLabel">Or paste JSON to import</label><textarea id="importText" spellcheck="false" placeholder='{"classes":[...]}'></textarea></div>
+        <div class="row"><button type="button" class="btn" id="importBtn" data-i18n="importBtn">Import</button><span class="muted" id="backupMsg" aria-live="polite"></span></div>
+      </div>
+
+      <div class="card stack">
+        <h3 data-i18n="secAccount">Account</h3>
+        <p class="muted" id="accountNote"></p>
+        <div class="row"><button type="button" class="btn btn-danger" id="wipeBtn" data-i18n="wipeBtn">Delete my data</button></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Mobile">
+    <button type="button" class="bottom-nav-btn active" data-view="home">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 4 2.5 6.5M19 4l2.5 2.5"/></svg>
+      <span data-i18n="navHome">Home</span></button>
+    <button type="button" class="bottom-nav-btn" data-view="schedule">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
+      <span data-i18n="navSchedule">Schedule</span></button>
+    <button type="button" class="bottom-nav-btn" data-view="settings">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+      <span data-i18n="navSettings">Settings</span></button>
+  </nav>
+</div>
+
+<!-- ===== Class editor ===== -->
+<div id="editor" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+  <form id="editForm" class="modal-sheet" novalidate>
+    <h3 id="editTitle">Add class</h3>
+    <div class="field"><label for="fSubject" data-i18n="fieldSubject">Subject</label><input type="text" id="fSubject" maxlength="60" autocomplete="off"></div>
+    <div class="field"><span class="lab" data-i18n="fieldDays">Days</span><div class="daypick" id="fDays"></div></div>
+    <div class="grid2">
+      <div class="field"><label for="fStart" data-i18n="fieldStart">Start</label><input type="time" id="fStart"></div>
+      <div class="field"><label for="fEnd" data-i18n="fieldEnd">End</label><input type="time" id="fEnd"></div>
+    </div>
+    <div class="field"><label for="fLink" data-i18n="fieldMeet">Google Meet link</label><input type="text" id="fLink" inputmode="url" placeholder="meet.google.com/abc-defg-hij" autocomplete="off"></div>
+    <div class="grid2">
+      <div class="field"><label for="fTeacher" data-i18n="fieldTeacher">Teacher (optional)</label><input type="text" id="fTeacher" maxlength="60" autocomplete="off"></div>
+      <div class="field"><label for="fSound" data-i18n="fieldSound">Alarm sound for this class</label>
+        <select id="fSound">
+          <option value="" data-i18n="soundUseDefault">Use default sound</option>
+          <option value="chime" data-i18n="soundChime">Classic Chime</option>
+          <option value="bell" data-i18n="soundBell">Bright Bell</option>
+          <option value="digital" data-i18n="soundDigital">Digital Beep</option>
+          <option value="sunrise" data-i18n="soundSunrise">Gentle Sunrise</option>
+          <option value="custom" id="optCustomClass" data-i18n="soundCustom">My own sound</option>
+        </select></div>
+    </div>
+    <div class="field"><span class="lab" data-i18n="fieldColor">Color</span><div class="swatches" id="fColors"></div></div>
+    <p class="form-error hidden" id="fErr" role="alert"></p>
+    <div class="row spread">
+      <button type="button" class="btn btn-danger" id="fDelete" data-i18n="deleteBtn">Delete</button>
+      <div class="row"><button type="button" class="btn" id="fCancel" data-i18n="cancelBtn">Cancel</button><button type="submit" class="btn btn-primary" data-i18n="saveBtn">Save</button></div>
+    </div>
+  </form>
+</div>
+
+<!-- ===== Alarm overlay ===== -->
+<div id="alarm" class="alarm-overlay hidden" role="alertdialog" aria-modal="true" aria-labelledby="alName">
+  <div class="alarm-content">
+    <div class="alarm-ring-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></div>
+    <p class="alarm-badge" id="alWhen">Class starting</p>
+    <h2 id="alName" class="alarm-subject">Subject</h2>
+    <p id="alTime" class="alarm-time num"></p>
+    <p id="alMeetUrl" class="alarm-meet-url"></p>
+    <div class="alarm-buttons">
+      <a id="alJoin" class="btn-alarm-primary" role="button" href="#" target="_blank" rel="noopener noreferrer" data-i18n="alarmJoinBtn">Join Google Meet</a>
+      <div class="alarm-secondary-row">
+        <button type="button" id="alSnooze" class="btn-alarm-snooze">Snooze</button>
+        <a id="alDismiss" class="btn-alarm-dismiss" role="button" href="#" target="_blank" rel="noopener noreferrer" data-i18n="alarmDismissBtn">Dismiss</a>
+      </div>
+    </div>
+    <p class="alarm-note" id="alHint"></p>
+    <p class="alarm-next-up" id="alNext"></p>
+  </div>
+</div>
+
+<!-- ===== Onboarding ===== -->
+<div id="onboardingModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="onboardTitle">
+  <div class="modal-sheet">
+    <div class="onboard-hero">
+      <img src="./icons/icon.svg" alt="" width="64" height="64">
+      <h2 id="onboardTitle" data-i18n="onboardTitle">Welcome to Class Alarm</h2>
+      <p data-i18n="onboardSubtitle">Built for Google Meet students on phone and laptop.</p>
+    </div>
+    <div class="onboard-steps">
+      <div class="onboard-step"><div><strong data-i18n="onboardStep1Title">1. Add your classes</strong><p data-i18n="onboardStep1Desc"></p></div></div>
+      <div class="onboard-step"><div><strong data-i18n="onboardStep2Title">2. Switch a day on</strong><p data-i18n="onboardStep2Desc"></p></div></div>
+      <div class="onboard-step highlight-step"><div><strong data-i18n="onboardStep3Title">3. Keep this tab open</strong><p data-i18n="onboardStep3Desc"></p></div></div>
+      <div class="onboard-step"><div><strong data-i18n="onboardStep4Title">4. Join or Dismiss opens Meet</strong><p data-i18n="onboardStep4Desc"></p></div></div>
+    </div>
+    <button type="button" id="onboardDoneBtn" class="btn btn-primary btn-lg full-width" data-i18n="onboardCta">Got it, let's start</button>
+  </div>
+</div>
+
+
+<!-- ===== Add class: manual or upload ===== -->
+<div id="addChooser" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="chooserTitle">
+  <div class="modal-sheet">
+    <h3 id="chooserTitle" data-i18n="addChooserTitle">Add classes</h3>
+    <button type="button" class="choice" id="chooseManual"><strong data-i18n="chooseManualTitle">Add manually</strong><span data-i18n="chooseManualDesc">Type in one class at a time.</span></button>
+    <button type="button" class="choice" id="chooseUpload"><strong data-i18n="chooseUploadTitle">Upload my schedule</strong><span data-i18n="chooseUploadDesc">Use a photo, screenshot, PDF, Excel or CSV file. The app reads it and fills in your classes. You check everything before it is saved.</span></button>
+    <button type="button" class="btn" id="chooserCancel" data-i18n="cancelBtn">Cancel</button>
+  </div>
+</div>
+
+<!-- ===== Upload schedule ===== -->
+<div id="importModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="impTitle">
+  <div class="modal-sheet">
+    <div class="row spread"><h3 id="impTitle" data-i18n="impTitle">Upload your schedule</h3><button type="button" class="icon-btn" id="impClose" aria-label="Close">✕</button></div>
+
+    <div class="warn-note"><strong data-i18n="impNoteTitle">Double-check your schedule</strong><span data-i18n="impNoteBody">Reading a file automatically can make mistakes, such as a wrong time, a missing subject or two classes joined together. Compare every row with your original schedule before you save.</span></div>
+
+    <section id="impPick" class="stack">
+      <label class="dropzone" for="impFile" id="impDrop">
+        <strong data-i18n="impPickLabel">Choose a file or drop it here</strong>
+        <span class="muted" data-i18n="impPickHint">Photo, screenshot, PDF, Excel, CSV or text. Up to 15 MB.</span>
+        <input type="file" id="impFile" accept="image/*,.pdf,.xlsx,.xls,.csv,.tsv,.txt" hidden>
+      </label>
+      <div class="tips">
+        <strong data-i18n="impTipsTitle">For the best result</strong>
+        <ul>
+          <li data-i18n="impTip1">Use a straight, bright and sharp picture. A screenshot works better than a photo of paper.</li>
+          <li data-i18n="impTip2">Days (Mon, Tue...) across the top and times down the side works best. A list with one class per line works too.</li>
+          <li data-i18n="impTip3">Dark cells with white text are hard to read. Use a light version if you can.</li>
+          <li data-i18n="impTip4">Photos need internet the first time, to download the text reader.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="impBusy" class="stack hidden" aria-live="polite">
+      <p id="impBusyText" class="muted" data-i18n="impBusyPrep">Preparing the reader...</p>
+      <div class="progress"><div id="impBar"></div></div>
+    </section>
+
+    <section id="impError" class="stack hidden">
+      <p class="form-error" id="impErrorText" role="alert"></p>
+      <div class="row"><button type="button" class="btn" id="impRetry" data-i18n="impBack">Choose another file</button><button type="button" class="btn btn-primary" id="impManual" data-i18n="chooseManualTitle">Add manually</button></div>
+    </section>
+
+    <section id="impReview" class="stack hidden">
+      <p id="impSummary" class="imp-summary"></p>
+      <details class="source"><summary data-i18n="impSource">Show what the app read</summary>
+        <img id="impPreview" alt="" class="hidden"><pre id="impText"></pre></details>
+
+      <div class="field"><label for="impBulk" data-i18n="impBulkLink">Meet link for all classes (optional)</label>
+        <input type="text" id="impBulk" inputmode="url" placeholder="meet.google.com/abc-defg-hij" autocomplete="off">
+        <span class="muted" style="font-size:.82rem" data-i18n="impBulkHint">Used for every class that has no link of its own.</span></div>
+
+      <div id="impRows" class="imp-rows"></div>
+
+      <fieldset class="imp-mode">
+        <label><input type="radio" name="impMode" value="add" checked> <span data-i18n="impModeAdd">Add to my current schedule</span></label>
+        <label><input type="radio" name="impMode" value="replace"> <span data-i18n="impModeReplace">Replace my current schedule</span></label>
+        <span class="muted" id="impReplaceWarn" style="font-size:.82rem" data-i18n="impReplaceWarn">Replace removes all classes you have now.</span>
+      </fieldset>
+
+      <p class="form-error hidden" id="impFixMsg" role="alert"></p>
+      <div class="row spread">
+        <button type="button" class="btn" id="impBack" data-i18n="impBack">Choose another file</button>
+        <button type="button" class="btn btn-primary" id="impSave">Add classes</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+<script src="./i18n.js"></script>
+<script src="./audio.js"></script>
+<script src="./importer.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Class Alarm">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <path d="M132 136a48 48 0 0 1 68-14l-56 56a48 48 0 0 1-12-42z" fill="#FFFFFF" opacity="0.92"/>
+  <path d="M380 136a48 48 0 0 0-68-14l56 56a48 48 0 0 0 12-42z" fill="#FFFFFF" opacity="0.92"/>
+  <circle cx="256" cy="272" r="144" fill="#FFFFFF"/>
+  <circle cx="256" cy="272" r="118" fill="#EEF2FF"/>
+  <path d="M160 400l-28 40" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round"/>
+  <path d="M352 400l28 40" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round"/>
+  <path d="M256 272v-74" stroke="#4F46E5" stroke-width="20" stroke-linecap="round"/>
+  <path d="M256 272l54 34" stroke="#0EA5E9" stroke-width="18" stroke-linecap="round"/>
+  <circle cx="256" cy="272" r="16" fill="#4F46E5"/>
+  <circle cx="378" cy="368" r="46" fill="#10B981" stroke="#FFFFFF" stroke-width="10"/>
+  <polygon points="366,350 398,368 366,386" fill="#FFFFFF"/>
+</svg>
